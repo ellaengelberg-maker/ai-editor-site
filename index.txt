@@ -1,0 +1,7 @@
+Academic AI Editor
+Paste your text, click the button, and get feedback.
+1. Paste your paper text
+Run Edit
+2. Results
+Your edited text and feedback will appear here.
+Version 1 · All processing happens in your browser (no real AI yet)

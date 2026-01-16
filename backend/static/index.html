@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Academic AI Editor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:radial-gradient(
+    circle at top,
+    #2b0000 0%,
+    #120000 40%,
+    #050000 100%
+  );
+      color: #f8fafc;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #9ca3af;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+  background: rgba(10, 10, 10, 0.85);          /* charcoal/near-black */
+  border-radius: 16px;
+  padding: 16px 18px 20px;
+  border: 1px solid rgba(204, 0, 0, 0.25);     /* soft Utah red outline */
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+    }
+
+<div style="display:flex; gap:10px; align-items:center; margin: 10px 0;">
+  <input id="pdfFile" type="file" accept="application/pdf" />
+  <button type="button" onclick="loadPdf()">Load PDF</button>
+</div>
+
+    textarea {
+  width: 100%;
+  min-height: 230px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 0.9rem;
+  background: rgba(20, 20, 20, 0.9);          /* also charcoal */
+  color: #f8fafc;
+}
+
+
+    textarea:focus {
+      outline: none;
+      border-color: #CC0000;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background: #CC0000;
+      color: white;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      background: #020617;
+      border-radius: 10px;
+      border: 1px solid rgba(204, 0, 0, 0.25);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    .error {
+      margin-top: 8px;
+      color: #fecaca;
+      font-size: 0.85rem;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      color: #6b7280;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Academic AI Editor</h1>
+    <p class="subtitle">Paste your text, click the button, and get AI feedback.</p>
+
+   <div class="layout">
+  <!-- INPUT CARD -->
+  <section class="card">
+    <h2>1. Paste your paper text</h2>
+
+    <div style="display:flex; gap:10px; align-items:center; margin: 10px 0;">
+      <input id="pdfFile" type="file" accept="application/pdf" />
+      <button type="button" onclick="loadPdf()">Load PDF</button>
+    </div>
+
+    <textarea id="inputText" placeholder="Paste your introduction or section here..."></textarea>
+
+    <button id="runButton" onclick="runEdit()">Run Edit</button>
+    <p id="error" class="error" style="display:none;"></p>
+  </section>
+
+  <!-- RESULTS CARD -->
+  <section class="card">
+    <h2>2. Results</h2>
+
+    <p id="placeholder">Your edited text and feedback will appear here.</p>
+
+    <h3 id="editedTitle" style="display:none;">Edited Text</h3>
+    <pre id="editedOutput" style="display:none;"></pre>
+
+    <h3 id="feedbackTitle" style="display:none;">Feedback</h3>
+    <pre id="feedbackOutput" style="display:none;"></pre>
+  </section>
+</div>
+
+    <div class="footer">
+      Prototype · Uses your local AI backend
+    </div>
+  </div>
+<script>
+  async function loadPdf() {
+    const fileInput = document.getElementById("pdfFile");
+    const errorEl = document.getElementById("error");
+    const inputEl = document.getElementById("inputText");
+
+    errorEl.style.display = "none";
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+      errorEl.textContent = "Please choose a PDF first.";
+      errorEl.style.display = "block";
+      return;
+    }
+
+    const file = fileInput.files[0];
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/extract_pdf", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || `Server error: ${res.status}`);
+      }
+
+      const data = await res.json();
+      inputEl.value = data.text || "";
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.style.display = "block";
+    }
+  }
+
+  // keep your existing runEdit() below this
+</script>
+
+  <script>
+  async function runEdit() {
+    const inputEl = document.getElementById("inputText");
+    const errorEl = document.getElementById("error");
+    const button = document.getElementById("runButton");
+
+    const placeholder = document.getElementById("placeholder");
+    const editedTitle = document.getElementById("editedTitle");
+    const editedOutput = document.getElementById("editedOutput");
+    const feedbackTitle = document.getElementById("feedbackTitle");
+    const feedbackOutput = document.getElementById("feedbackOutput");
+
+    const text = inputEl.value.trim();
+
+    // clear old error
+    errorEl.style.display = "none";
+
+    if (!text) {
+      errorEl.textContent = "Please paste some text first.";
+      errorEl.style.display = "block";
+      return;
+    }
+
+    // reset previous output
+    placeholder.style.display = "block";
+    editedTitle.style.display = "none";
+    editedOutput.style.display = "none";
+    feedbackTitle.style.display = "none";
+    feedbackOutput.style.display = "none";
+
+    // show loading
+    button.disabled = true;
+    button.textContent = "Running…";
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: text,
+          goals: ["grammar", "clarity", "structure", "contribution"],
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || `Server error: ${res.status}`);
+      }
+
+            const data = await res.json();
+
+      placeholder.style.display = "none";
+
+      editedTitle.style.display = "block";
+      editedOutput.style.display = "block";
+      editedOutput.textContent = data.edited_text || "(no edited_text returned)";
+
+      const sections = [
+        ["Structure & organization", data.structure_feedback],
+        ["Research question", data.research_question_feedback],
+        ["Contribution & economic intuition", data.contribution_feedback],
+        ["Style & tone", data.style_feedback],
+        ["Revision action items", data.revision_action_items],
+      ];
+
+      const feedbackText = sections
+        .filter(([, content]) => content && content.trim().length > 0)
+        .map(([title, content]) => `### ${title}\n${content.trim()}`)
+        .join("\n\n");
+
+      feedbackTitle.style.display = "block";
+      feedbackOutput.style.display = "block";
+      feedbackOutput.textContent =
+        feedbackText || "(no feedback returned)";
+
+      errorEl.textContent = err.message;
+      errorEl.style.display = "block";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run Edit";
+    }
+  }
+</script>
+</body>
+</html>
+
