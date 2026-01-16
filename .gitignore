@@ -13,3 +13,5 @@ venv/
 backend/venv/
 backend/.env
 .env
+backend/.env
+backend/.env
