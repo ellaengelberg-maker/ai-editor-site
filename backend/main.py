@@ -1,6 +1,8 @@
 import os
 import json
 import io
+from dotenv import load_dotenv
+load_dotenv()
 from typing import Optional, List
 
 from fastapi import FastAPI, HTTPException
