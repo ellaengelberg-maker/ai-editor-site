@@ -10,6 +10,19 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from fastapi import UploadFile, File
 from pypdf import PdfReader
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://ellaengelberg-maker.github.io",
+        "http://localhost:3000",
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Load environment variables
 load_dotenv()
