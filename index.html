@@ -85,10 +85,22 @@ cat > index.html <<'HTML'
     try {
       // IMPORTANT: adjust endpoint name to match your backend route!
       const r = await fetch(api() + '/api/extract_pdf', { method:'POST', body: fd });
-      const r = await fetch(api() + '/api/edit', {
-      if (!r.ok) throw new Error(JSON.stringify(data, null, 2));
-      if (data.text) $('text').value = data.text;
-      setStatus($('loadStatus'), 'Loaded text from PDF ✅', true);
+
+      let extractedText = '';
+      const ct = r.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await r.json();
+        if (!r.ok) throw new Error(JSON.stringify(data, null, 2));
+        extractedText = (typeof data === 'string') ? data : (data.text || data.extracted_text || data.content || data.result || '');
+      } else {
+        const text = await r.text();
+        if (!r.ok) throw new Error(text);
+        extractedText = text;
+      }
+
+if (extractedText) $('text').value = extractedText;
+setStatus($('loadStatus'), extractedText ? 'Loaded text from PDF ✅' : 'Loaded, but no text returned.', true);
+
     } catch (e) {
       $('err').textContent = 'Load PDF failed:\n' + e;
       setStatus($('loadStatus'), 'Load PDF failed.');
